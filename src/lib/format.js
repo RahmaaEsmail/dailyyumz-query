@@ -9,13 +9,16 @@ export const dash = (v) => (v === null || v === undefined || v === "" ? "—" : 
 export const nameOf = (o) =>
   o && typeof o === "object" ? o.name_ar || o.name || o.full_name || o.title || o.label || "" : o ?? "";
 
+/** Very long names (bad data) would stretch native <select> dropdowns across the screen */
+const clip = (s, max = 40) => (s.length > max ? `${s.slice(0, max)}…` : s);
+
 /** { id|value, name|label } list, or { key: label } map → [{ value, label }] */
 export const toOptions = (list) => {
   if (!list) return [];
   if (!Array.isArray(list) && typeof list === "object") {
     return Object.entries(list).map(([value, label]) => ({
       value: String(value),
-      label: typeof label === "object" ? nameOf(label) || String(value) : String(label),
+      label: clip(typeof label === "object" ? nameOf(label) || String(value) : String(label)),
     }));
   }
   return list
@@ -26,7 +29,7 @@ export const toOptions = (list) => {
         o.courier_id ?? o.org_id ?? o.team_id ?? o.zone_id ?? o.district_id ?? o.key ?? o.code;
       const label = o.label ?? o.name_ar ?? o.name ?? o.text ?? o.title ?? value;
       const archived = String(o.is_archived ?? o.archived ?? "0") === "1" ? " (مؤرشف)" : "";
-      return value === undefined ? null : { value: String(value), label: String(label) + archived };
+      return value === undefined ? null : { value: String(value), label: clip(String(label)) + archived };
     })
     .filter(Boolean);
 };

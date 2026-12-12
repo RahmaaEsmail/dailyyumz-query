@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeftRight,
   ArrowDown,
   ArrowUp,
   ChevronDown,
@@ -117,7 +116,6 @@ const MAIN = {
     basic: ["group_by", "company_ids", "branch_ids", "location_ids", "kitchen_ids", "courier_ids", "city_ids", "district_ids", "order_statuses", "search"],
     advanced: ["meal_ids", "settlement_status", "min_orders", "has_location", "sort"],
     noLocationNote: "",
-    pivot: "location",
   },
 };
 
@@ -488,75 +486,8 @@ function DataGrid({ qKey, columns, rows, search, setSearch, onRowClick, exportNa
 }
 
 /* ------------------------------------------------------------------ */
-/* Pivot + Chart                                                       */
+/* Chart                                                               */
 /* ------------------------------------------------------------------ */
-function PivotView({ pivot }) {
-  const [flip, setFlip] = useState(false);
-  if (!pivot?.rows?.length) return <Empty />;
-  // normal: rows × columns ; flipped: columns × rows (done on the client)
-  const cols = pivot.columns || [];
-  const grid = flip
-    ? {
-        columns: pivot.rows.map((r) => ({ key: r.key, label: r.label })),
-        rows: cols.map((c, ci) => ({ key: c.key, label: c.label, values: pivot.rows.map((r) => r.values[ci] ?? 0) })),
-      }
-    : { columns: cols, rows: pivot.rows.map((r) => ({ key: r.key, label: r.label, values: r.values })) };
-  const rowTotal = (r) => r.values.reduce((s, v) => s + Number(v || 0), 0);
-  const colTotals = grid.columns.map((_, i) => grid.rows.reduce((s, r) => s + Number(r.values[i] || 0), 0));
-  const max = Math.max(1, ...grid.rows.flatMap((r) => r.values.map(Number)));
-  return (
-    <div className="space-y-3">
-      <Button variant="outline" onClick={() => setFlip(!flip)}>
-        <ArrowLeftRight className="size-4" /> عكس الصفوف والأعمدة
-      </Button>
-      <div className="overflow-x-auto rounded-xl border border-border/60">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-muted/40 text-muted-foreground">
-              <th className="text-start p-2.5 font-bold sticky start-0 bg-muted">{pivot.by || ""}</th>
-              {grid.columns.map((c) => (
-                <th key={c.key} className="p-2.5 font-bold whitespace-nowrap">
-                  {c.label}
-                </th>
-              ))}
-              <th className="p-2.5 font-black">الإجمالي</th>
-            </tr>
-          </thead>
-          <tbody>
-            {grid.rows.map((r) => (
-              <tr key={r.key} className="border-t border-border/40">
-                <td className="p-2.5 font-bold whitespace-nowrap sticky start-0 bg-card">{r.label}</td>
-                {r.values.map((v, i) => {
-                  const n = Number(v) || 0;
-                  return (
-                    <td
-                      key={i}
-                      className={cn("p-2.5 text-center tabular-nums font-semibold", n === 0 && "text-muted-foreground/40")}
-                      style={n ? { background: `rgba(60,121,53,${0.08 + (n / max) * 0.6})`, color: n / max > 0.6 ? "#fff" : undefined } : undefined}
-                    >
-                      {fmtNum(n)}
-                    </td>
-                  );
-                })}
-                <td className="p-2.5 text-center font-black tabular-nums">{fmtNum(rowTotal(r))}</td>
-              </tr>
-            ))}
-            <tr className="border-t-2 border-border bg-primary/5 font-black">
-              <td className="p-2.5 sticky start-0 bg-primary/5">الإجمالي</td>
-              {colTotals.map((v, i) => (
-                <td key={i} className="p-2.5 text-center tabular-nums">
-                  {fmtNum(v)}
-                </td>
-              ))}
-              <td className="p-2.5 text-center tabular-nums">{fmtNum(colTotals.reduce((s, v) => s + v, 0))}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 const PALETTE = ["#3c7935", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
 
 function ChartView({ chart, data, columns }) {
@@ -608,13 +539,8 @@ function ChartView({ chart, data, columns }) {
 /* ------------------------------------------------------------------ */
 /* درج تفاصيل الصف                                                     */
 /* ------------------------------------------------------------------ */
-function RowDrawer({ row, columns, def, body, onClose, onMap }) {
+function RowDrawer({ row, columns, def, onClose, onMap }) {
   const id = def.idFilter === "location_ids" ? row.location_id ?? row.id : row.id;
-  const { data, isLoading } = useQuery({
-    queryKey: ["queries-row", def.idFilter, id, body.date_from, body.date_to],
-    queryFn: () => getQueries({ ...body, pivot: "date", [def.idFilter]: [id] }),
-    enabled: id != null,
-  });
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
       <div className="w-full max-w-xl h-full bg-card overflow-auto p-4 space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -639,10 +565,6 @@ function RowDrawer({ row, columns, def, body, onClose, onMap }) {
             </div>
           ))}
         </dl>
-        <div>
-          <h4 className="text-xs font-black mb-2">الطلبات يوميًا</h4>
-          {isLoading ? <Loading text="جاري التحميل..." /> : <PivotView pivot={data?.pivot} />}
-        </div>
       </div>
     </div>
   );
@@ -703,14 +625,10 @@ export function QueryReport({ fixedQuery }) {
   const dateError =
     filters.date_from > filters.date_to ? "تاريخ البداية بعد تاريخ النهاية" : days > 366 ? "أقصى فترة سنة واحدة" : "";
 
-  const pivotOptions = asOptions(opts.pivots).filter((o) => !/shift|zone/i.test(o.value));
-  // الـ pivot الافتراضي للتقرير (مثلاً الشركات حسب اللوكيشن) لو الـ API بيدعمه، غير كده بالتاريخ
-  const defaultPivot = main?.pivot && pivotOptions.some((o) => o.value === main.pivot) ? main.pivot : "date";
-
   const debounced = useDebounced(filters);
   const body = useMemo(
-    () => ({ query: q, pivot: debounced.pivot || defaultPivot, ...(extra?.fixed || {}), ...toBody(debounced) }),
-    [q, debounced, extra, defaultPivot],
+    () => ({ query: q, ...(extra?.fixed || {}), ...toBody(debounced) }),
+    [q, debounced, extra],
   );
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["queries", body],
@@ -726,12 +644,9 @@ export function QueryReport({ fixedQuery }) {
   );
   const rows = data?.data || [];
   const markers = data?.markers || [];
-  const hasPivot = !!data?.pivot && (!extra || data.pivot);
   const tabs = [];
-  if (extra && hasPivot) tabs.push(["pivot", "Pivot Table"]);
   tabs.push(["table", "الجدول"]);
   if (main) tabs.push(["map", "الخريطة"]);
-  if (main && hasPivot) tabs.push(["pivot", "Pivot Table"]);
   if (extra && data?.chart) tabs.push(["chart", "رسم بياني"]);
   const active = tabs.some(([id]) => id === tab) ? tab : tabs[0]?.[0] || "table";
 
@@ -926,7 +841,7 @@ export function QueryReport({ fixedQuery }) {
           <Section>
             <Tabs value={active} onChange={setTab} tabs={tabs} />
             <div className="mt-4">
-              {!rows.length && active !== "pivot" ? (
+              {!rows.length ? (
                 <div className="text-center">
                   <Empty text="لا توجد طلبات بهذه الفلاتر" />
                   {chips.length > 0 && (
@@ -956,21 +871,6 @@ export function QueryReport({ fixedQuery }) {
                     <QueryMap markers={markers} onShowInTable={showInTable} focusKey={focusKey} />
                   </Suspense>
                 </div>
-              ) : active === "pivot" ? (
-                <div className="space-y-3">
-                  {pivotOptions.length > 0 && (
-                    <Labeled label="Pivot حسب" className="max-w-56">
-                      <select className={cn(field, "w-full")} value={filters.pivot || defaultPivot} onChange={(e) => set({ pivot: e.target.value })}>
-                        {pivotOptions.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.text}
-                          </option>
-                        ))}
-                      </select>
-                    </Labeled>
-                  )}
-                  <PivotView pivot={data?.pivot} />
-                </div>
               ) : (
                 <ChartView chart={data?.chart} data={rows} columns={columns} />
               )}
@@ -984,7 +884,6 @@ export function QueryReport({ fixedQuery }) {
           row={drawer}
           columns={columns}
           def={main}
-          body={body}
           onClose={() => setDrawer(null)}
           onMap={(key) => {
             setFocusKey(key);

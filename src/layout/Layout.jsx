@@ -2,8 +2,6 @@ import { Suspense, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import { NAV_GROUPS, ROUTES } from "@/routes";
-import CustomStats from "@/components/CustomStats";
-import AnalyticsWidgets, { WIDGET_PAGES } from "@/components/AnalyticsWidgets";
 import { currentUser, logout } from "@/api/api";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/components/ui";
@@ -98,12 +96,6 @@ export default function Layout() {
         <main key={pathname} className="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-5 max-w-[1600px] mx-auto overflow-x-hidden">
           <Suspense fallback={<Loading text="جاري التحميل..." />}>
             <Outlet />
-            {/* statistics the user added to this page */}
-            {WIDGET_PAGES[pathname] ? (
-              <AnalyticsWidgets key={pathname} page={WIDGET_PAGES[pathname]} />
-            ) : (
-              <CustomStats key={pathname} pageKey={pathname} />
-            )}
           </Suspense>
         </main>
       </div>

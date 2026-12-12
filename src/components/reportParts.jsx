@@ -26,6 +26,7 @@ export const REPORT_SELECTS = {
   team_id: ["team_id", "الفريق", "teams"],
   order_status: ["order_status", "حالة الطلب", "order_statuses"],
   channel: ["channel", "القناة", "channels"],
+  product_type: ["product_type", "نوع المنتج", "product_types"],
   settlement_status: ["settlement_status", "حالة التسوية", "settlement_statuses"],
 };
 export const pickSelects = (...keys) => keys.map((k) => REPORT_SELECTS[k]);

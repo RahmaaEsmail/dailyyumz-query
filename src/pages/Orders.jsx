@@ -25,6 +25,12 @@ const COLUMNS = [
   { key: "date", label: "التاريخ", value: (o) => [o.delivery_date, String(o.delivery_time || "").slice(0, 5)].filter(Boolean).join(" ") },
   { key: "status", label: "الحالة", value: (o) => o.status_text },
   { key: "channel", label: "القناة", value: (o) => o.channel_text },
+  {
+    key: "ptype",
+    label: "نوع المنتج",
+    value: (o) => o.product_type_text,
+    cell: (o) => (o.product_type_text ? <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold whitespace-nowrap">{o.product_type_text}</span> : "—"),
+  },
   { key: "recipient", label: "المستلم", value: (o) => nameOf(o.recipient) },
   { key: "meal", label: "الوجبة", value: (o) => nameOf(o.meal) },
   { key: "kitchen", label: "المطبخ", value: (o) => nameOf(o.kitchen) },
@@ -32,6 +38,7 @@ const COLUMNS = [
   { key: "courier", label: "المندوب", value: (o) => nameOf(o.delivery?.courier) },
   { key: "price", label: "السعر", value: (o) => num(o.price), cell: (o) => money(o.price), numeric: true },
   { key: "cost", label: "التكلفة", value: (o) => num(o.supplier_cost), cell: (o) => money(o.supplier_cost), numeric: true },
+  { key: "delivery_cost", label: "تكلفة التوصيل", value: (o) => num(o.delivery_cost), cell: (o) => money(o.delivery_cost), numeric: true },
   { key: "margin", label: "الهامش", value: (o) => num(o.margin), cell: (o) => money(o.margin), numeric: true },
   { key: "settle", label: "التسوية", value: (o) => o.settlement_status_text || o.settlement_status },
 ];

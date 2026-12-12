@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "leaflet.markercluster";
+import { MarkerClusterGroup } from "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
 const RIYADH = [24.7136, 46.6753];
@@ -24,7 +24,7 @@ export default function QueryMap({ markers, onShowInTable, focusKey }) {
       maxZoom: 19,
     }).addTo(map.current);
 
-    cluster.current = L.markerClusterGroup({
+    cluster.current = new MarkerClusterGroup({
       showCoverageOnHover: false,
       maxClusterRadius: 55,
       spiderfyOnMaxZoom: true, // نفس المكان بالظبط: بيفردهم حوالين النقطة
@@ -39,7 +39,10 @@ export default function QueryMap({ markers, onShowInTable, focusKey }) {
       },
     });
     map.current.addLayer(cluster.current);
-    return () => map.current.remove();
+    return () => {
+      map.current.remove();
+      map.current = null;
+    };
   }, []);
 
   useEffect(() => {

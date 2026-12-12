@@ -102,6 +102,7 @@ export const getReport = async (params = {}) => {
     meals: arr(body.meals),
     groups: arr(body.groups),
     orders: arr(body.orders),
+    productTypes: arr(body.product_types),
     finance: body.finance && typeof body.finance === "object" ? body.finance : null,
     filterOptions: obj(body.filter_options),
   };

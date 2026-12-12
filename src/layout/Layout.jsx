@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import { NAV_GROUPS, ROUTES } from "@/routes";
 import CustomStats from "@/components/CustomStats";
+import AnalyticsWidgets, { WIDGET_PAGES } from "@/components/AnalyticsWidgets";
 import { currentUser, logout } from "@/api/api";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/components/ui";
@@ -98,7 +99,11 @@ export default function Layout() {
           <Suspense fallback={<Loading text="جاري التحميل..." />}>
             <Outlet />
             {/* statistics the user added to this page */}
-            <CustomStats key={pathname} pageKey={pathname} />
+            {WIDGET_PAGES[pathname] ? (
+              <AnalyticsWidgets key={pathname} page={WIDGET_PAGES[pathname]} />
+            ) : (
+              <CustomStats key={pathname} pageKey={pathname} />
+            )}
           </Suspense>
         </main>
       </div>

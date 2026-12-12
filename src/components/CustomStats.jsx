@@ -40,7 +40,7 @@ const metricsFor = (type) =>
 // URL filters reports.php understands (other pages' own filters are ignored)
 const REPORT_KEYS = ["date_from", "date_to", "search", "failed_only", ...Object.keys(REPORT_SELECTS)];
 // fixed filters a statistic can carry
-const FIXED_FILTERS = ["kitchen_id", "company_id", "category_id", "zone_id", "courier_id", "org_id", "order_status", "channel"];
+const FIXED_FILTERS = ["kitchen_id", "company_id", "category_id", "courier_id", "org_id", "order_status", "channel"];
 
 const NEW_WIDGET = () => ({
   id: `w${Date.now()}`,

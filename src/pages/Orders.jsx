@@ -30,7 +30,6 @@ const COLUMNS = [
   { key: "kitchen", label: "المطبخ", value: (o) => nameOf(o.kitchen) },
   { key: "company", label: "الشركة / الفرع", value: (o) => [nameOf(o.company), nameOf(o.branch)].filter(Boolean).join(" - ") },
   { key: "courier", label: "المندوب", value: (o) => nameOf(o.delivery?.courier) },
-  { key: "zone", label: "المنطقة", value: (o) => nameOf(o.delivery?.zone) },
   { key: "price", label: "السعر", value: (o) => num(o.price), cell: (o) => money(o.price), numeric: true },
   { key: "cost", label: "التكلفة", value: (o) => num(o.supplier_cost), cell: (o) => money(o.supplier_cost), numeric: true },
   { key: "margin", label: "الهامش", value: (o) => num(o.margin), cell: (o) => money(o.margin), numeric: true },

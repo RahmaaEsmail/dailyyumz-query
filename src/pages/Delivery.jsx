@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { BarChart3, Bike, Building2, MapPinned, Table2, Users } from "lucide-react";
+import { Suspense, lazy, useMemo, useState } from "react";
+import { BarChart3, Bike, Building2, Table2, Users } from "lucide-react";
 import { getCouriersReport } from "@/api/api";
 import { useApi, useUrlFilters } from "@/hooks/useFilters";
 import FiltersBar from "@/components/FiltersBar";
@@ -8,11 +8,12 @@ import { ErrorBox, Loading, PageHeader, Section, Stat, StatGrid, Tabs } from "@/
 import { RankChart } from "@/components/charts";
 import { dash, fmtNum, money, nameOf, num, pct } from "@/lib/format";
 
+const QueryReport = lazy(() => import("@/pages/Queries").then((m) => ({ default: m.QueryReport })));
+
 const SELECTS = [
   ["courier_id", "المندوب", "couriers"],
   ["org_id", "المؤسسة", "orgs"],
   ["team_id", "الفريق", "teams"],
-  ["zone_id", "المنطقة", "zones"],
   ["district_id", "الحي", "districts"],
   ["kitchen_id", "المطبخ", "kitchens"],
   ["company_id", "الشركة", "companies"],
@@ -67,12 +68,11 @@ export default function Delivery() {
   );
   const orgs = useMemo(() => groupRows(data?.byOrg), [data]);
   const teams = useMemo(() => groupRows(data?.byTeam), [data]);
-  const zones = useMemo(() => groupRows(data?.zones), [data]);
   const cs = s.courier_status_counts || {};
 
   return (
     <>
-      <PageHeader icon={Bike} title="إحصائيات التوصيل والمناديب" subtitle="أداء المناديب ومؤسسات التوصيل والفرق والمناطق" fetching={isFetching} />
+      <PageHeader icon={Bike} title="إحصائيات التوصيل والمناديب" subtitle="أداء المناديب ومؤسسات التوصيل والفرق" fetching={isFetching} />
       <FiltersBar filters={filters} setFilters={setFilters} reset={reset} options={data?.filterOptions} selects={SELECTS} />
       {isError && <ErrorBox error={error} />}
       {isLoading ? (
@@ -91,7 +91,6 @@ export default function Delivery() {
             {s.unsettled_amount !== undefined && <Stat label="المتبقي للمناديب" value={money(s.unsettled_amount)} tone="bad" />}
             {s.complaints_count !== undefined && <Stat label="الشكاوى" value={fmtNum(s.complaints_count)} sub={`غرامات ${money(s.penalties_total)}`} />}
             {s.top_courier && <Stat label="أعلى مندوب" value={nameOf(s.top_courier)} sub={s.top_courier.delivered_count !== undefined ? `${s.top_courier.delivered_count} تسليم` : ""} />}
-            {s.top_zone && <Stat label="أعلى منطقة" value={nameOf(s.top_zone)} sub={s.top_zone.orders_count !== undefined ? `${s.top_zone.orders_count} طلب` : ""} />}
           </StatGrid>
 
           <Section
@@ -102,14 +101,9 @@ export default function Delivery() {
             <RankChart data={couriers} value={rank} metricLabel={RANK[rank]} format={rank === "delivery_rate" ? pct : fmtNum} />
           </Section>
 
-          <div className="grid lg:grid-cols-2 gap-5">
-            <Section title="الطلبات حسب المؤسسة" icon={Building2}>
-              <RankChart data={orgs} value="orders_count" metricLabel="الطلبات" />
-            </Section>
-            <Section title="الطلبات حسب المنطقة" icon={MapPinned}>
-              <RankChart data={zones} value="orders_count" metricLabel="الطلبات" />
-            </Section>
-          </div>
+          <Section title="الطلبات حسب المؤسسة" icon={Building2}>
+            <RankChart data={orgs} value="orders_count" metricLabel="الطلبات" />
+          </Section>
 
           <Section
             title="الجداول"
@@ -122,7 +116,6 @@ export default function Delivery() {
                   ["couriers", "المناديب", Bike],
                   ["org", "المؤسسات", Building2],
                   ["team", "الفرق", Users],
-                  ["zones", "المناطق", MapPinned],
                 ]}
               />
             }
@@ -136,7 +129,6 @@ export default function Delivery() {
                   { key: "phone", label: "الهاتف", value: (r) => r.courier?.phone },
                   { key: "org", label: "المؤسسة", value: (r) => nameOf(r.org) },
                   { key: "team", label: "الفريق", value: (r) => nameOf(r.team) },
-                  { key: "zone", label: "المنطقة", value: (r) => nameOf(r.zone) },
                   { key: "vehicle", label: "المركبة", value: (r) => r.courier?.vehicle_text },
                   { key: "cstatus", label: "حالة المندوب", value: (r) => r.courier?.courier_status_text },
                   { key: "orders", label: "الطلبات", value: (r) => r.orders_count, numeric: true },
@@ -150,24 +142,12 @@ export default function Delivery() {
             )}
             {tab === "org" && <DataTable key="org" fileName="المؤسسات" rows={orgs} columns={GROUP_COLS} />}
             {tab === "team" && <DataTable key="team" fileName="الفرق" rows={teams} columns={GROUP_COLS} />}
-            {tab === "zones" && (
-              <DataTable
-                key="zones"
-                fileName="المناطق"
-                rows={zones}
-                columns={[
-                  { key: "name", label: "المنطقة", value: (r) => r.label },
-                  { key: "code", label: "الكود", value: (r) => r.code },
-                  { key: "city", label: "المدينة", value: (r) => r.city },
-                  { key: "couriers", label: "المناديب", value: (r) => r.couriers_count, numeric: true },
-                  { key: "orders", label: "الطلبات", value: (r) => r.orders_count, numeric: true },
-                  { key: "delivered", label: "تم التسليم", value: (r) => r.delivered_count, numeric: true },
-                ]}
-              />
-            )}
           </Section>
         </>
       )}
+      <Suspense fallback={<Loading />}>
+        <QueryReport fixedQuery="couriers" />
+      </Suspense>
     </>
   );
 }

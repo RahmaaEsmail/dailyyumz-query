@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { BarChart3, Table2 } from "lucide-react";
 import { getReport } from "@/api/api";
@@ -17,13 +17,16 @@ import {
   pickSelects,
 } from "@/components/reportParts";
 
+const QueryReport = lazy(() => import("@/pages/Queries").then((m) => ({ default: m.QueryReport })));
+
 const RANK_METRICS = ["orders_count", "quantity", "revenue", "margin", "delivered_count", "canceled_count", "complaints_count"];
 
 /**
  * Statistics of one dimension (kitchens, companies, customers, zones ...): reports.php with group_by.
  * selectable = the user picks the dimension (custom query page).
+ * report = queries.php report shown under the stats (map / zone / shift / pivot) — "kitchens" | "couriers" | "companies".
  */
-export default function GroupPage({ dim, title, subtitle, icon, selects, selectable = false }) {
+export default function GroupPage({ dim, title, subtitle, icon, selects, selectable = false, report }) {
   const { filters, setFilters, reset } = useUrlFilters({ group_by: dim, metric: "orders_count", top: "10" });
   const groupBy = selectable ? filters.group_by : dim;
   const metric = METRICS[filters.metric] ? filters.metric : "orders_count";
@@ -113,6 +116,11 @@ export default function GroupPage({ dim, title, subtitle, icon, selects, selecta
             <DataTable fileName={`إحصائيات_${dimLabel}`} rows={rows} columns={columns} />
           </Section>
         </>
+      )}
+      {report && (
+        <Suspense fallback={<Loading />}>
+          <QueryReport fixedQuery={report} />
+        </Suspense>
       )}
     </>
   );

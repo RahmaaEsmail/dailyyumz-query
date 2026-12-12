@@ -14,6 +14,7 @@ export const endpoints = {
   reportPages: "reports/report_pages.php",
   couriersReport: "reports/couriers_report.php",
   complaints: "complaints/read_complaint.php",
+  queries: "reports/queries.php",
 };
 
 export const api = axios.create({ baseURL: config.BASE_URL });
@@ -152,4 +153,16 @@ export const getComplaints = async (params = {}) => {
   const d = unwrap(res, "فشل تحميل الشكاوى");
   const list = arr(d?.message).length ? d.message : arr(d?.data).length ? d.data : arr(d?.complaints);
   return { rows: list, total: Number(d?.total ?? d?.count ?? list.length) || 0 };
+};
+
+/** admin/reports/queries.php — { query: "options" | "kitchens" | "couriers" | "companies" | <extra query>, ...filters } */
+export const getQueries = async (params = {}) => {
+  const res = await api.post(endpoints.queries, clean(params));
+  return unwrap(res, "فشل تحميل التقرير");
+};
+
+/** admin/reports/analytics.php — { action: options | overview | explore | page | widgets_list | widget_data | widget_save | widget_delete, ...filters } */
+export const analytics = async (body = {}) => {
+  const res = await api.post("reports/analytics.php", clean(body));
+  return unwrap(res, "فشل تحميل الإحصائيات");
 };

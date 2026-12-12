@@ -1,12 +1,11 @@
 import { Search } from "lucide-react";
-import GroupPage from "@/pages/GroupPage";
+import AnalyticsPage from "@/components/AnalyticsPage";
 
-/** Custom query: any filter × any dimension × any metric */
+/** استعلام مخصص: أي فلتر × أي تجميع × أي مقياس (analytics.php / explore) */
 export default function Explorer() {
   return (
-    <GroupPage
-      dim="kitchen"
-      selectable
+    <AnalyticsPage
+      explorer
       icon={Search}
       title="استعلام مخصص"
       subtitle="اختر الفلاتر وطريقة التجميع والمقياس لتكوين أي إحصائية تريدها"

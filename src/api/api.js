@@ -15,6 +15,8 @@ export const endpoints = {
   couriersReport: "reports/couriers_report.php",
   complaints: "complaints/read_complaint.php",
   queries: "reports/queries.php",
+  // BASE_URL already ends in /admin/ → …/daily-yumz/admin/financials/income_statement.php
+  income_statement: "financials/income_statement.php",
 };
 
 export const api = axios.create({ baseURL: config.BASE_URL });
@@ -166,4 +168,47 @@ export const getQueries = async (params = {}) => {
 export const analytics = async (body = {}) => {
   const res = await api.post("reports/analytics.php", clean(body));
   return unwrap(res, "فشل تحميل الإحصائيات");
+};
+
+/**
+ * admin/financials/income_statement.php
+ * body: { year, quarter } | { from, to }, manual?: { key: amount }, action: "data" | "export"
+ */
+export const getIncomeStatement = async (body = {}) => {
+  const res = await api.post(endpoints.income_statement, { ...body, action: "data" });
+  const d = unwrap(res, "فشل تحميل قائمة الدخل");
+  return {
+    period: obj(d?.period),
+    manualKeys: arr(d?.manual_keys),
+    sections: arr(d?.sections),
+  };
+};
+
+/** Same body with action = "export": the answer is an xlsx blob (or JSON with a message on error) */
+export const exportIncomeStatement = async (body = {}, label = "") => {
+  const res = await api.post(endpoints.income_statement, { ...body, action: "export" }, { responseType: "blob" });
+  const blob = res.data;
+  const type = String(res.headers?.["content-type"] || blob?.type || "");
+  if (type.includes("application/json")) {
+    let msg = "فشل تصدير الملف";
+    try {
+      const j = JSON.parse(await blob.text());
+      if (typeof j?.message === "string") msg = j.message;
+    } catch {
+      /* keep the default message */
+    }
+    throw new Error(msg);
+  }
+  const cd = String(res.headers?.["content-disposition"] || "");
+  const m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
+  const name = m ? decodeURIComponent(m[1].trim()) : `Financial Statements ${label}`.trim() + ".xlsx";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
 };

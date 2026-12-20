@@ -16,6 +16,7 @@ import {
   PackageCheck,
   FileBarChart,
   FileSearch,
+  FileSpreadsheet,
 } from "lucide-react";
 
 const Overview = lazy(() => import("@/pages/Overview"));
@@ -29,6 +30,7 @@ const Complaints = lazy(() => import("@/pages/Complaints"));
 const ReadyReport = lazy(() => import("@/pages/ReadyReport"));
 const Kitchens = lazy(() => import("@/pages/Kitchens"));
 const Queries = lazy(() => import("@/pages/Queries"));
+const IncomeStatement = lazy(() => import("@/pages/IncomeStatement"));
 
 const group = (dim, title, subtitle, icon, selects, report) => (
   <GroupPage key={dim} dim={dim} title={title} subtitle={subtitle} icon={icon} selects={selects} report={report} />
@@ -99,6 +101,7 @@ export const NAV_GROUPS = [
     title: "المالية والجودة",
     items: [
       { path: "/finance", label: "المالية", icon: Wallet, element: <Finance /> },
+      { path: "/income-statement", label: "قائمة الدخل", icon: FileSpreadsheet, element: <IncomeStatement /> },
       { path: "/complaints", label: "الشكاوى", icon: MessageSquareWarning, element: <Complaints /> },
     ],
   },
